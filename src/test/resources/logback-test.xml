@@ -1,0 +1,37 @@
+<!-- src/test/resources/logback-test.xml
+     Controls log verbosity during test execution.
+     Karate logs are routed to console + rolling file.
+-->
+<configuration>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>target/karate-logs/karate.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>target/karate-logs/karate.%d{yyyy-MM-dd}.log</fileNamePattern>
+      <maxHistory>7</maxHistory>
+    </rollingPolicy>
+    <encoder>
+      <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Karate framework logs — INFO is sufficient for CI -->
+  <logger name="com.intuit.karate" level="INFO"/>
+
+  <!-- Suppress noisy HTTP client logs -->
+  <logger name="org.apache.http"         level="WARN"/>
+  <logger name="org.asynchttpclient"     level="WARN"/>
+  <logger name="io.netty"                level="WARN"/>
+
+  <root level="WARN">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="FILE"/>
+  </root>
+
+</configuration>

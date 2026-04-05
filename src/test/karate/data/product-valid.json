@@ -1,0 +1,9 @@
+{
+  "name":        "Wireless Ergonomic Keyboard",
+  "category":    "ELECTRONICS",
+  "description": "A compact wireless keyboard with ergonomic design and 3-year battery life.",
+  "price":       89.99,
+  "stock":       150,
+  "active":      true,
+  "tags":        ["keyboard", "wireless", "ergonomic"]
+}

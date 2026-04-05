@@ -1,0 +1,30 @@
+# Maven build output
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.eclipse/
+*.class
+*.jar
+
+# Karate reports (generated at runtime, not committed)
+target/karate-reports/
+target/gatling-results/
+target/karate-logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local environment overrides (never commit)
+*.env
+*.properties.local
+karate-config.local.js
+
+# Secrets — belt and suspenders
+*secret*
+*credential*
+*.pem
+*.key

@@ -1,0 +1,9 @@
+{
+  "name":        "Wireless Ergonomic Keyboard — Pro Edition",
+  "category":    "ELECTRONICS",
+  "description": "Updated pro edition with backlit keys and USB-C receiver.",
+  "price":       119.99,
+  "stock":       75,
+  "active":      true,
+  "tags":        ["keyboard", "wireless", "ergonomic", "backlit"]
+}

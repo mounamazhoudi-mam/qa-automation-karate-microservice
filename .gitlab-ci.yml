@@ -1,0 +1,108 @@
+# =============================================================================
+# .gitlab-ci.yml
+#
+# CI/CD Pipeline for karate-crud-demo
+#
+# Pipeline stages:
+#   1. component    → runs on every push/MR (fast, no infra)
+#   2. integration  → runs on merge to main or dev branch (requires dev env)
+#   3. e2e          → manual trigger or scheduled (requires test/staging env)
+#
+# Design decisions:
+#   - Secrets are never in the pipeline YAML — always from GitLab CI Variables
+#   - Reports are always saved as artifacts even on failure (for debugging)
+#   - E2E is manual to avoid accidental execution on every merge
+# =============================================================================
+
+image: maven:3.9.4-eclipse-temurin-17
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "--batch-mode --no-transfer-progress"
+
+# Cache Maven dependencies between jobs
+cache:
+  key: "${CI_COMMIT_REF_SLUG}"
+  paths:
+    - .m2/repository/
+
+stages:
+  - component
+  - integration
+  - e2e
+
+# =============================================================================
+# STAGE 1 — Component Tests
+# Runs on every push and every MR — no environment dependencies.
+# =============================================================================
+component-tests:
+  stage: component
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Pcomponent -Dkarate.env=local
+  artifacts:
+    name: "component-report-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - target/karate-reports/
+    reports:
+      junit: target/karate-reports/*.xml
+    when: always
+    expire_in: 7 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+# =============================================================================
+# STAGE 2 — Integration Tests
+# Runs after merge to main or dev — requires a deployed dev environment.
+# Credentials injected from GitLab CI/CD Variables (masked + protected).
+# =============================================================================
+integration-tests:
+  stage: integration
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Pintegration -Dkarate.env=dev
+  environment:
+    name: dev
+  variables:
+    DEV_CLIENT_ID:     $DEV_CLIENT_ID       # Set in GitLab CI Variables
+    DEV_CLIENT_SECRET: $DEV_CLIENT_SECRET   # Set in GitLab CI Variables
+    DEV_ADMIN_API_KEY: $DEV_ADMIN_API_KEY   # Set in GitLab CI Variables
+  artifacts:
+    name: "integration-report-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - target/karate-reports/
+    reports:
+      junit: target/karate-reports/*.xml
+    when: always
+    expire_in: 14 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+# =============================================================================
+# STAGE 3 — E2E Tests
+# Manual trigger or nightly schedule — requires stable test/staging environment.
+# Runs sequentially (parallel=1 enforced in E2ETestRunner).
+# =============================================================================
+e2e-tests:
+  stage: e2e
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Pe2e -Dkarate.env=test
+  environment:
+    name: test
+  variables:
+    TEST_CLIENT_ID:     $TEST_CLIENT_ID
+    TEST_CLIENT_SECRET: $TEST_CLIENT_SECRET
+    TEST_ADMIN_API_KEY: $TEST_ADMIN_API_KEY
+  artifacts:
+    name: "e2e-report-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - target/karate-reports/
+    reports:
+      junit: target/karate-reports/*.xml
+    when: always
+    expire_in: 30 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual       # Requires explicit trigger on main
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: always       # Runs automatically on nightly schedule
